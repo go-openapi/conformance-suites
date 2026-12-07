@@ -141,8 +141,8 @@ type runOptions struct {
 	corpusRef string
 	// events keeps each source's event stream in its answers; the report reads none.
 	events bool
-	// driver returns the command line and the environment of a driver for source s. Nil runs this executable's
-	// drive subcommand; a nil environment inherits the runner's.
+	// driver returns the command line and the environment of a driver for source s. Nil runs the source's own
+	// program, or else this executable's drive subcommand; a nil environment inherits the runner's.
 	driver func(s source) (argv, env []string)
 }
 
@@ -168,6 +168,9 @@ func runCorpus(path string, opts runOptions, w io.Writer, progress io.Writer) er
 			return err
 		}
 		opts.driver = func(s source) ([]string, []string) {
+			if s.program != nil {
+				return s.program(), nil
+			}
 			argv := []string{self, "drive", "-timeout", opts.timeout.String()}
 			if opts.events {
 				argv = append(argv, "-events")
@@ -302,6 +305,8 @@ func runSource(s source, si int, records []record, c *cache, opts runOptions) (r
 				default:
 					stats.Asked++
 					stats.Seconds += r.Seconds
+					// The runner writes the JSON in canonical form, so that a driver times its library alone.
+					a.JSON = canonical(a.JSON)
 				}
 				mu.Unlock()
 				a.Source = s.id

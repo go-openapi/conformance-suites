@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/consensus"
@@ -48,6 +49,10 @@ func driveCommand(args []string) error {
 
 	for _, s := range allSources() {
 		if s.id == fs.Arg(0) {
+			if s.program != nil {
+				return fmt.Errorf("drive: %s brings its own driver, %s", s.id, strings.Join(s.program(), " "))
+			}
+
 			return drive(s, *timeout, os.Stdin, os.Stdout)
 		}
 	}

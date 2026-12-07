@@ -7,8 +7,11 @@
 //	{"verdict":"accept","docs":1,"json":["{\"a\":1}"]}
 //	{"verdict":"refuse","refusedBy":"parser","message":"[1:2] ..."}
 //
-// With -lines it reads one request per line, {"src":"<base64>"}, and writes one answer per line, until its input
-// ends, so one process answers a whole corpus. A panic on one document becomes an answer with verdict "error".
+// With -drive it is the consensus runner's driver for go-yaml, as "consensus drive yaml.v3" is yaml.v3's: it reads one
+// request per line, {"sha":"<hex>","src":"<base64>"}, and writes one response per line, {"sha","answer","seconds"},
+// until its input ends, so one process answers a whole corpus. The answer's elapsedMs and the response's seconds
+// time the call to [read], as the consensus driver times the library it runs. A panic on one document becomes an
+// answer with verdict "error", and the loop goes on.
 //
 // It is a program of its own, built into the consensus image, so that the yaml/consensus module does not require
 // go-openapi/go-yaml: the parser under test changes far more often than the references it is compared with.
@@ -29,6 +32,7 @@ import (
 	"math/big"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/go-openapi/go-yaml/ast"
 	"github.com/go-openapi/go-yaml/codec"
@@ -44,14 +48,16 @@ type answer struct {
 	Message   string   `json:"message,omitempty"`
 	// RoundTrip checks decode(encode(decode(document))) against decode(document), when the document was accepted.
 	RoundTrip *roundTrip `json:"roundTrip,omitempty"`
+	// ElapsedMS is how long [read] took, in milliseconds to the microsecond. Only -drive writes it.
+	ElapsedMS float64 `json:"elapsedMs,omitempty"`
 }
 
 func main() {
-	lines := flag.Bool("lines", false, "read one JSON request per line and answer each on a line of its own")
+	driver := flag.Bool("drive", false, "answer the consensus runner's requests, one JSON line each, until stdin ends")
 	flag.Parse()
 
-	if *lines {
-		if err := serve(os.Stdin, os.Stdout); err != nil {
+	if *driver {
+		if err := drive(os.Stdin, os.Stdout); err != nil {
 			fmt.Fprintf(os.Stderr, "goyaml-json: %v\n", err)
 			os.Exit(2)
 		}
@@ -76,21 +82,39 @@ func main() {
 // maxLine bounds one request, as the runner bounds its own lines.
 const maxLine = 64 << 20
 
-// serve answers every request read from r, writing one answer per line to w, until r ends.
-func serve(r io.Reader, w io.Writer) error {
+// request is one case the runner sends, as cmd/consensus's request.
+type request struct {
+	SHA string `json:"sha"`
+	Src []byte `json:"src"`
+}
+
+// response answers one request, as cmd/consensus's response.
+type response struct {
+	SHA    string `json:"sha"`
+	Answer answer `json:"answer"`
+	// Seconds is how long the answer took, from reading the request to writing the answer.
+	Seconds float64 `json:"seconds"`
+}
+
+// drive answers every request read from r, writing one response per request to w, in the order of the requests,
+// until r ends.
+func drive(r io.Reader, w io.Writer) error {
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 0, 1<<16), maxLine)
 	out := bufio.NewWriter(w)
 	enc := json.NewEncoder(out)
 
 	for sc.Scan() {
-		var q struct {
-			Src []byte `json:"src"`
-		}
+		var q request
 		if err := json.Unmarshal(sc.Bytes(), &q); err != nil {
 			return fmt.Errorf("reading a request: %w", err)
 		}
-		if err := enc.Encode(readSafely(q.Src)); err != nil {
+
+		start := time.Now()
+		a := readSafely(q.Src)
+		took := time.Since(start)
+		a.ElapsedMS = float64(took.Microseconds()) / 1000
+		if err := enc.Encode(response{SHA: q.SHA, Answer: a, Seconds: took.Seconds()}); err != nil {
 			return err
 		}
 		if err := out.Flush(); err != nil {

@@ -35,7 +35,11 @@ type source struct {
 	// procs is how many drivers of this source run side by side, each taking every procs-th case. Zero means one.
 	// The Perl reference parser takes about 97 ms of CPU per document, and YAMLStar starts its native command once
 	// per document; the other sources answer in a millisecond or two. See [sideBySide].
-	procs     int
+	procs int
+	// program returns the command line of a driver the source brings, which speaks the drive protocol itself and
+	// calls its library in its own process, as "consensus drive" calls yaml.v3. Nil runs "consensus drive <id>",
+	// which calls answer.
+	program   func() []string
 	available func() bool
 	version   func() string
 	answer    func(ctx context.Context, src []byte) consensus.Answer
@@ -71,7 +75,8 @@ func allSources() []source {
 		},
 		{
 			id: "go-yaml", what: "github.com/go-openapi/go-yaml (Go)", values: true, roundTrip: true,
-			available: goopenapi.Available, version: goopenapi.Version, answer: goopenapiAnswer,
+			program:   func() []string { return []string{goopenapi.Command(), "-drive"} },
+			available: goopenapi.Available, version: goopenapi.Version,
 		},
 		{
 			id: "hsyaml", what: "HsYAML (Haskell), read with the library's defaults", events: true, values: true,
@@ -117,9 +122,6 @@ func failed(err error) consensus.Answer {
 
 // libfyamlLoader is the drive process's one Python process, started on the first document.
 var libfyamlLoader = sync.OnceValue(func() *libfyaml.Loader { return libfyaml.New(libfyaml.Home()) })
-
-// goopenapiReader is the drive process's one goyaml-json process, started on the first document.
-var goopenapiReader = sync.OnceValue(func() *goopenapi.Reader { return goopenapi.New(goopenapi.Command()) })
 
 // hsyamlReader is the drive process's one hsyaml-json process, started on the first document.
 var hsyamlReader = sync.OnceValue(func() *hsyaml.Reader { return hsyaml.New(hsyaml.Command()) })
@@ -181,7 +183,7 @@ func libfyamlAnswer(ctx context.Context, src []byte) consensus.Answer {
 		return a
 	}
 
-	a.Verdict, a.JSON, a.RoundTrip = consensus.Accept, canonical(docs), trip
+	a.Verdict, a.JSON, a.RoundTrip = consensus.Accept, docs, trip
 	if a.Docs == 0 {
 		a.Docs = len(docs)
 	}
@@ -226,7 +228,7 @@ func yamlstarAnswer(ctx context.Context, src []byte) consensus.Answer {
 	if err != nil {
 		return failed(err)
 	}
-	a.JSON, a.RoundTrip = canonical(docs), yamlstar.RoundTrip(ctx, src, docs)
+	a.JSON, a.RoundTrip = docs, yamlstar.RoundTrip(ctx, src, docs)
 
 	return a
 }
@@ -252,7 +254,7 @@ func yamlstarAnswerWithEvents(ctx context.Context, src []byte) consensus.Answer 
 	case msg != "":
 		a.Verdict, a.RefusedBy, a.Message = consensus.Refuse, consensus.Loader, consensus.FirstLine(msg)
 	default:
-		a.JSON, a.RoundTrip = canonical(docs), yamlstar.RoundTrip(ctx, src, docs)
+		a.JSON, a.RoundTrip = docs, yamlstar.RoundTrip(ctx, src, docs)
 	}
 
 	return a
@@ -274,7 +276,7 @@ func yamlv3Answer(_ context.Context, src []byte) consensus.Answer {
 
 		return a
 	}
-	a.JSON = canonical(rendered)
+	a.JSON = rendered
 
 	return a
 }
@@ -294,28 +296,9 @@ func yamlv4Answer(_ context.Context, src []byte) consensus.Answer {
 
 		return a
 	}
-	a.JSON = canonical(rendered)
+	a.JSON = rendered
 
 	return a
-}
-
-func goopenapiAnswer(ctx context.Context, src []byte) consensus.Answer {
-	if !goopenapi.Available() {
-		return failed(goopenapi.ErrNotInstalled)
-	}
-	got, err := goopenapiReader().Read(ctx, src)
-	if err != nil {
-		return failed(err)
-	}
-
-	return consensus.Answer{
-		Verdict:   consensus.Verdict(got.Verdict),
-		RefusedBy: consensus.Stage(got.RefusedBy),
-		Docs:      got.Docs,
-		JSON:      canonical(got.JSON),
-		Message:   got.Message,
-		RoundTrip: got.RoundTrip,
-	}
 }
 
 // canonical rewrites each document's JSON in canonical form, leaving the empty string for one with no JSON form.
@@ -413,7 +396,7 @@ func hsyamlAnswer(ctx context.Context, src []byte) consensus.Answer {
 		Events:    got.Events,
 	}
 	if a.Verdict == consensus.Accept {
-		a.JSON, a.RoundTrip = canonical(got.JSON), got.RoundTrip
+		a.JSON, a.RoundTrip = got.JSON, got.RoundTrip
 	}
 
 	return a

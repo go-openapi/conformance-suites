@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: Copyright 2025 go-swagger maintainers
 // SPDX-License-Identifier: Apache-2.0
 
-// Package goopenapi reads a document with github.com/go-openapi/go-yaml, the parser the consensus report scores, by
-// running the goyaml-json program.
+// Package goopenapi finds the goyaml-json program, which reads documents with github.com/go-openapi/go-yaml, the
+// parser the consensus report scores, and the go-yaml version it was built from. The runner starts
+// "goyaml-json -drive" as go-yaml's driver.
 //
 // goyaml-json lives in its own module, under goyaml-json in this directory, so that the consensus module does not
 // require go-openapi/go-yaml: the parser under test changes far more often than the references it is compared with,
@@ -11,36 +12,16 @@
 package goopenapi
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
-	"errors"
-	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"strings"
-
-	"github.com/go-openapi/conformance-suites/yaml/consensus/internal/consensus"
 )
 
-// ErrNotInstalled says the goyaml-json program could not be found.
-var ErrNotInstalled = errors.New("goopenapi: goyaml-json is not installed; set GOYAML_JSON or put goyaml-json on PATH")
-
-// Answer is what goyaml-json writes for one stream.
-type Answer struct {
-	Verdict   string   `json:"verdict"`
-	RefusedBy string   `json:"refusedBy,omitempty"`
-	Docs      int      `json:"docs,omitempty"`
-	JSON      []string `json:"json,omitempty"`
-	Message   string   `json:"message,omitempty"`
-	// RoundTrip is goyaml-json's check of decode(encode(decode(document))).
-	RoundTrip *consensus.RoundTrip `json:"roundTrip,omitempty"`
-}
-
-// Command is the goyaml-json program this package runs: GOYAML_JSON when set, else goyaml-json on PATH.
+// Command returns the path of the goyaml-json program: GOYAML_JSON when set, else goyaml-json on PATH.
 func Command() string {
 	if set := os.Getenv("GOYAML_JSON"); set != "" {
 		return set
@@ -133,30 +114,4 @@ func versionFile(command string) string {
 	}
 
 	return strings.TrimSpace(string(out))
-}
-
-// Read runs src through goyaml-json and returns its answer.
-func Read(ctx context.Context, src []byte) (Answer, error) {
-	command := Command()
-	if command == "" {
-		return Answer{}, ErrNotInstalled
-	}
-
-	cmd := exec.CommandContext(ctx, command)
-	cmd.Stdin = bytes.NewReader(src)
-
-	var out, errs bytes.Buffer
-	cmd.Stdout = &out
-	cmd.Stderr = &errs
-
-	if err := cmd.Run(); err != nil {
-		return Answer{}, fmt.Errorf("goopenapi: %w: %s", err, strings.TrimSpace(errs.String()))
-	}
-
-	var a Answer
-	if err := json.Unmarshal(bytes.TrimSpace(out.Bytes()), &a); err != nil {
-		return Answer{}, fmt.Errorf("goopenapi: reading its answer: %w", err)
-	}
-
-	return a, nil
 }

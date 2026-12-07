@@ -1,8 +1,9 @@
 # Parser drivers
 
-`consensus run` asks each source about each document through a driver: a `consensus drive <id>` process that
-reads one request per line on its stdin and writes one response per line on its stdout, in the order of the
-requests. The runner starts the driver on the first case and restarts it after a crash or a timeout.
+`consensus run` asks each source about each document through a driver: a process that reads one request per line on
+its stdin and writes one response per line on its stdout, in the order of the requests. The driver is
+`consensus drive <id>`, except for go-yaml, whose driver is `goyaml-json -drive`. The runner starts the driver on the
+first case and restarts it after a crash or a timeout.
 
 ```
 request   {"sha":"<hex sha256 of src>","src":"<base64 document>"}
@@ -10,7 +11,8 @@ response  {"sha":"<same sha>","answer":{"source":"go-yaml","verdict":"accept","d
 ```
 
 `answer` is a `consensus.Answer`. `seconds` is how long the driver took, from reading the request to writing the
-response.
+response. The runner rewrites the answer's `json` in canonical form, so `seconds` and `elapsedMs` leave that work
+out.
 
 ## Failures
 
@@ -30,10 +32,11 @@ JSON lines (see `internal/jsonlines`):
 |---|---|---|---|
 | `perlref` | `perl -e batch.pl` | `{"src"}` | `{"ok","events","error"}` |
 | `libfyaml` | `python3 -c batch.py` | `{"src","mode"}` | `{"docs"}` or `{"error"}` |
-| `goopenapi` | `goyaml-json -lines` | `{"src"}` | the answer `goyaml-json` writes for one stream |
 
-`goopenapi/goyaml-json` is a module of its own, so that the consensus module does not require go-openapi/go-yaml.
+The Go libraries run inside their driver's process, so the runner reaches each through one pipe and times the
+library call alone. yaml.v3 and yaml.v4 run inside `consensus drive`. go-yaml runs inside `goyaml-json -drive`, a
+module of its own under `goopenapi/goyaml-json`, so that the consensus module does not require go-openapi/go-yaml.
 The consensus image builds it from a pinned version, or from a local checkout.
 
-yaml.v3 and yaml.v4 run inside the driver. YAMLStar runs its `yaml` command for each document, because the command reads one
+YAMLStar runs its `yaml` command for each document, because the command reads one
 stream and its library has no event API.
