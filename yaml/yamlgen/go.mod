@@ -6,7 +6,7 @@ require github.com/go-openapi/conformance-suites v0.0.8
 
 require (
 	github.com/go-openapi/conformance-suites/yaml/corpus v0.0.8
-	github.com/go-openapi/testify/v2 v2.8.1
+	github.com/go-openapi/testify/v2 v2.8.2
 	pgregory.net/rapid v1.3.0
 )
 
