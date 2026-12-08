@@ -62,6 +62,9 @@ jobs:
           cache: true
           cache-dependency-path: '**/go.sum'
       -
+        name: Set up go.work
+        uses: go-openapi/gh-actions/ci-jobs/setup-go-work@7668cf11fc8d478a9a91d4039cdf9d26f98981d8 # v1.5.0
+      -
         name: Render the consensus report
         # From the results file of the latest release. Without one, the site says no report is published yet.
         # Each page of the report links back to the site's reference/consensus page, under Hugo's baseURL.
