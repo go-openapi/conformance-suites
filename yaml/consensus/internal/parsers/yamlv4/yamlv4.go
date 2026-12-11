@@ -80,8 +80,7 @@ var ErrNotJSON = errors.New("yaml.v4: read it, and JSON cannot write it")
 // the scanner and the parser map to [consensus.Parser], the composer to [consensus.Composer], and the resolver and
 // the constructor to [consensus.Loader]. A [yaml.LoadErrors], which gathers type errors, maps to [consensus.Loader].
 func Stage(err error) consensus.Stage {
-	var many *yaml.LoadErrors
-	if errors.As(err, &many) {
+	if _, ok := errors.AsType[*yaml.LoadErrors](err); ok {
 		return consensus.Loader
 	}
 
