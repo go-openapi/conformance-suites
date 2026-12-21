@@ -971,6 +971,147 @@
       },
       "because": "Example 7.2 of YAML 1.2.2, with the empty scalars shown as nothing: c-ns-properties followed by e-scalar is a flow node, and an implicit flow key. 7.2 makes the empty node a plain scalar with no characters, and an explicit tag is never resolved: 10.3.2 resolves the empty node to null only under the ? tag. !!str names the string (10.1.1.3), so both nodes read as the empty string.",
       "from": "YAML 1.2.2 example 7.2"
+    },
+    {
+      "name": "a float key beside one that differs past its 17th significant digit",
+      "src": "1.0: a\n1.00000000000000000001: b\n",
+      "wellFormed": true,
+      "tags": [
+        "key/distinct-after-resolution",
+        "key/integral-float"
+      ],
+      "because": "3.2.1.1 makes two keys equal when they have the same tag and the same canonical form, and 10.2.1.4 gives !!float no precision. 1.0 and 1.00000000000000000001 are two real numbers, so the mapping holds two keys. A reader that rounds every float to binary64 makes them one key and refuses the document, or keeps one value.",
+      "from": "go-yaml defects 243 and 244"
+    },
+    {
+      "name": "a float key below one beside one that differs past its 17th significant digit",
+      "src": "0.1: a\n0.10000000000000000001: b\n",
+      "wellFormed": true,
+      "tags": [
+        "key/distinct-after-resolution"
+      ],
+      "because": "3.2.1.1 makes two keys equal when they have the same tag and the same canonical form, and 10.2.1.4 gives !!float no precision. 0.1 and 0.10000000000000000001 are two real numbers, so the mapping holds two keys. A reader that rounds every float to binary64 makes them one key and refuses the document, or keeps one value.",
+      "from": "go-yaml defects 243 and 244"
+    },
+    {
+      "name": "a !!float key at 2^53+1 beside one at 2^53",
+      "src": "!!float 9007199254740993: a\n9007199254740992.0: b\n",
+      "wellFormed": true,
+      "tags": [
+        "key/distinct-after-resolution",
+        "key/integral-float"
+      ],
+      "because": "3.2.1.1 makes two keys equal when they have the same tag and the same canonical form, and 10.2.1.4 gives !!float no precision. 9007199254740993 and 9007199254740992 differ by one, so the mapping holds two keys. A reader that rounds every float to binary64 makes them one key and refuses the document, or keeps one value. 2^53+1 is the first integer binary64 cannot hold.",
+      "from": "go-yaml defects 243 and 244"
+    },
+    {
+      "name": "an integer key at 2^53+1 beside one at 2^53",
+      "src": "9007199254740993: a\n9007199254740992: b\n",
+      "wellFormed": true,
+      "tags": [
+        "key/distinct-after-resolution",
+        "key/not-a-string"
+      ],
+      "because": "3.2.1.1 makes two keys equal when they have the same tag and the same canonical form. 10.2.1.3 gives !!int no bound, and the two integers differ by one, so the mapping holds two keys. A reader that holds every number in binary64 makes them one key.",
+      "from": "go-yaml defects 243 and 244"
+    },
+    {
+      "name": "a float key past the binary64 range beside .inf",
+      "src": "1e2000: a\n.inf: b\n",
+      "wellFormed": true,
+      "tags": [
+        "key/distinct-after-resolution",
+        "key/integral-float"
+      ],
+      "because": "3.2.1.1 makes two keys equal when they have the same tag and the same canonical form, and 10.2.1.4 gives !!float no precision. 1e2000 is a finite number and .inf is not, so the mapping holds two keys. A reader that rounds to binary64 turns 1e2000 into +Inf and makes them one key.",
+      "from": "go-yaml defects 243 and 244"
+    },
+    {
+      "name": "a float key below the binary64 range beside zero",
+      "src": "1e-2000: a\n0.0: b\n",
+      "wellFormed": true,
+      "tags": [
+        "key/distinct-after-resolution"
+      ],
+      "because": "3.2.1.1 makes two keys equal when they have the same tag and the same canonical form, and 10.2.1.4 gives !!float no precision. 1e-2000 is not zero, so the mapping holds two keys. A reader that rounds to binary64 turns 1e-2000 into 0 and makes them one key.",
+      "from": "go-yaml defects 243 and 244"
+    },
+    {
+      "name": "two float keys past the binary64 range",
+      "src": "1e2000: a\n1e2001: b\n",
+      "wellFormed": true,
+      "tags": [
+        "key/distinct-after-resolution",
+        "key/integral-float"
+      ],
+      "because": "3.2.1.1 makes two keys equal when they have the same tag and the same canonical form, and 10.2.1.4 gives !!float no precision. 1e2000 and 1e2001 are two numbers, so the mapping holds two keys. A reader that rounds to binary64 turns both into +Inf and makes them one key.",
+      "from": "go-yaml defects 243 and 244"
+    },
+    {
+      "name": "one float key past its 17th significant digit written twice",
+      "src": "1.00000000000000000001: a\n1.000000000000000000010: b\n",
+      "wellFormed": true,
+      "tags": [
+        "key/duplicate-after-resolution"
+      ],
+      "because": "3.2.1.1 makes two keys equal when they have the same tag and the same canonical form. A trailing zero does not change the number, so the two keys are one and the mapping is refused. A reader that compares the text of the keys reads two keys. The control for the cases that differ past the 17th digit.",
+      "from": "go-yaml defects 243 and 244"
+    },
+    {
+      "name": "one float key past the binary64 range written twice",
+      "src": "1e2000: a\n10e1999: b\n",
+      "wellFormed": true,
+      "tags": [
+        "key/duplicate-after-resolution",
+        "key/integral-float"
+      ],
+      "because": "3.2.1.1 makes two keys equal when they have the same tag and the same canonical form. 1e2000 and 10e1999 are one number, so the mapping is refused. A reader that compares the text of the keys reads two keys.",
+      "from": "go-yaml defects 243 and 244"
+    },
+    {
+      "name": "one float key in fixed and exponent form",
+      "src": "1000.0: a\n1e3: b\n",
+      "wellFormed": true,
+      "tags": [
+        "key/duplicate-after-resolution",
+        "key/integral-float"
+      ],
+      "because": "3.2.1.1 makes two keys equal when they have the same tag and the same canonical form. 1000.0 and 1e3 are one number, so the mapping is refused. A reader that compares the text of the keys reads two keys.",
+      "from": "go-yaml defects 243 and 244"
+    },
+    {
+      "name": "a merged float key beside an own key that differs past its 17th significant digit",
+      "src": "%YAML 1.1\n---\na: &m {1.0: merged}\nb: {<<: *m, 1.00000000000000000001: own}\n",
+      "wellFormed": true,
+      "tags": [
+        "merge/key",
+        "key/distinct-after-resolution",
+        "key/integral-float"
+      ],
+      "because": "The 1.1 merge type adds each key of the merged mapping that the mapping does not hold, and an own key overrides only a merged key equal to it. 1.0 and 1.00000000000000000001 are two numbers, so b holds both. A reader that rounds to binary64 takes the merged key for the own one and drops it.",
+      "from": "go-yaml defects 243 and 244"
+    },
+    {
+      "name": "a merged integer key beside an own string key of the same spelling",
+      "src": "%YAML 1.1\n---\na: &m {1: merged}\nb: {<<: *m, \"1\": own}\n",
+      "wellFormed": true,
+      "tags": [
+        "merge/key",
+        "key/distinct-after-resolution"
+      ],
+      "because": "The 1.1 merge type adds each key of the merged mapping that the mapping does not hold, and an own key overrides only a merged key equal to it. The integer 1 and the string \"1\" are two keys, so b holds both. A reader that keys a mapping by the text of its keys takes the merged key for the own one and drops it.",
+      "from": "go-yaml defects 243 and 244"
+    },
+    {
+      "name": "two merge sources holding an integer key and a string key of the same spelling",
+      "src": "%YAML 1.1\n---\na: &m {1: first}\nc: &n {\"1\": second}\nb: {<<: [*m, *n]}\n",
+      "wellFormed": true,
+      "tags": [
+        "merge/sequence",
+        "key/distinct-after-resolution"
+      ],
+      "because": "The 1.1 merge type merges a sequence of mappings in order, an earlier mapping winning only over a key equal to its own. The integer 1 and the string \"1\" are two keys, so b holds both. A reader that keys a mapping by the text of its keys keeps one.",
+      "from": "go-yaml defects 243 and 244"
     }
   ]
 }

@@ -36,11 +36,13 @@ params:
         # release asset yaml-compact.jsonl.gz (yamlcorpus/49, which adds 10 curated cases); the reach is unchanged.
         # Cases, meanings and tags re-measured 2026-12-03 on yamlcorpus/50, which adds 74 curated cases on tags over
         # the empty node and 7 tags; refusals and the split meanings are unchanged.
+        # Cases re-measured 2026-12-20 on yamlcorpus/53, which adds 13 curated cases on float and merged keys; refusals,
+        # meanings and tags are unchanged.
         yaml_patches: 13            # len(yamlPatches()) in yaml/yaml.go
         yaml_consensus_parsers: 6   # len(allSources()) in yaml/consensus/cmd/consensus/sources.go
         yaml_tags: 73               # len(header.vocabulary)
         yaml_per_signature: 16      # yamlbuild.Compact().PerSignature
-        yaml_compact_cases: 28363
+        yaml_compact_cases: 28376
         yaml_compact_refused: 8766
         yaml_compact_meanings: 2883         # cases with a meaning
         yaml_compact_meanings_split: 334    # cases with one meaning per reading
@@ -53,9 +55,10 @@ params:
 
         # Extended tiers (x5), measured 2026-12-03 on the v0.0.5 release assets json-extended.jsonl.gz and
         # yaml-extended.jsonl.gz (6,831,598 bytes), which corpus -tier extended rebuilds byte for byte. YAML
-        # re-measured 2026-12-03 with corpus -tier extended on yamlcorpus/50: 6,834,238 bytes.
+        # re-measured 2026-12-03 with corpus -tier extended on yamlcorpus/50: 6,834,238 bytes,
+        # and 2026-12-20 on yamlcorpus/53: 6,837,351 bytes.
         json_extended_cases: 11981
-        yaml_extended_cases: 112662
+        yaml_extended_cases: 112675
         yaml_extended_size: "6.8 MB"
         # YAML suite page, measured 2026-11-27 on the v0.0.4 compact corpus.
         yaml_mutations: 10          # generic mutations in yamlbuild/mutate.go
