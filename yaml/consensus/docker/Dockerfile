@@ -28,7 +28,7 @@
 #   YAMLStar                   v0.1.28 (2026-10-28), linux-x64 release
 #   go.yaml.in/yaml/v3         v3.0.6, compiled into the runner
 #   go.yaml.in/yaml/v4         v4.0.0, compiled into the runner
-#   go-openapi/go-yaml         v0.0.4-0.20261207124248-a8b486491b8f (master, 2026-12-07), unless a goyaml context is given
+#   go-openapi/go-yaml         v0.0.8 (2026-12-20), unless a goyaml context is given
 #   GHC                        9.14.1, image haskell:9.14.1-slim-bookworm, Hackage index state 2026-11-20
 #   HsYAML                     0.2.1.6 (2026-08-13), GPL-2.0-or-later, built into hsyaml-json
 
