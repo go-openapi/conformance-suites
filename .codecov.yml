@@ -1,0 +1,21 @@
+codecov:
+  notify:
+    after_n_builds: 2
+
+coverage:
+  status:
+    patch:
+      default:
+        target: 80%
+
+ignore:
+  - ./yaml/testdata
+  - ./yaml/calibrate/yamlbuild/testdata
+  - ./yaml/calibrate/yamlgen/testdata
+  - ./yaml/corpus/testdata
+  - ./yaml/yamlgen/testdata
+  - ./yaml/yamlgen/yamlbuild/testdata
+  - ./internal/jsontestsuite/testdata
+  - ./internal/yamltestsuite/testdata
+  - ./json/testdata
+  - ./hack
