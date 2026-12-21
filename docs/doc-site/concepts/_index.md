@@ -7,4 +7,4 @@ description: |
 
 The concepts that ship with a document in our corpus: coverage, oracle, tags and stances.
 
-{{< children type="card" description="true" >}}
+{{< pages display="cards" description="true" >}}

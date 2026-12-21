@@ -138,10 +138,10 @@ description: |
   Every tag, its stage, and whether the specification settles it.
 ---
 
-{{% notice style="info" title="Generated" %}}
+{{% callout style="info" title="Generated" %}}
 This page is written by ` + "`go run hack/doc-site/gentags.go`" + ` from each grammar's ` + "`Vocabulary()`" + `.
 Edit the doc comment on the tag's constant, not this page.
-{{% /notice %}}
+{{% /callout %}}
 
 A tag names an implementation-defined property a document exhibits. Every case in a corpus lists its tags, and the
 file's header repeats each tag with its stage and, where the specification settles it, the outcome.

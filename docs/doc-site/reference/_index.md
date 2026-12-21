@@ -7,4 +7,4 @@ description: |
 
 Look things up here. The concepts behind each field are in [Concepts](../concepts/).
 
-{{< children type="card" description="true" >}}
+{{< pages display="cards" description="true" >}}
