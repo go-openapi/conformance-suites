@@ -8,4 +8,5 @@ require (
 	github.com/go-openapi/core/json v0.0.3 // indirect
 	github.com/go-openapi/swag/conv v0.29.1 // indirect
 	github.com/go-openapi/swag/pools v0.29.1 // indirect
+	github.com/go-openapi/testify/v2 v2.9.0 // indirect
 )
