@@ -7,4 +7,4 @@ description: |
 
 Each suite has its grammar, its generator, its tag vocabulary and its corpus.
 
-{{< children type="card" description="true" >}}
+{{< pages display="cards" description="true" >}}

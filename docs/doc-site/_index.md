@@ -51,7 +51,7 @@ See the shared [go-openapi contributing guidelines][contributing-doc-site] and t
 
 ---
 
-{{< children type="card" description="true" >}}
+{{< pages display="cards" description="true" >}}
 
 [go-yaml]: https://github.com/go-openapi/go-yaml
 [contributing-doc-site]: https://go-openapi.github.io/doc-site/contributing/contributing/index.html

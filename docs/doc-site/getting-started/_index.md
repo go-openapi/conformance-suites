@@ -11,4 +11,4 @@ You can read it with any JSON reader and a base64 decoder, and score your parser
 Go users can also import this module, to run the oracles or the generators, or to load the small corpus
 embedded in the module without downloading anything.
 
-{{< children type="card" description="true" >}}
+{{< pages display="cards" description="true" >}}

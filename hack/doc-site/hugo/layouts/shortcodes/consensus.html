@@ -4,7 +4,7 @@
   It reads data/consensus.json, which hack/doc-site/consensus-report.sh writes from the results header.
   Without that file it renders a notice that no report is published yet.
 */ -}}
-{{- with site.Data.consensus -}}
+{{- with hugo.Data.consensus -}}
 {{- $report := "consensus/index.html" | relURL -}}
 <p><a href="{{ $report }}"><strong>Open the consensus report</strong></a></p>
 <p>Corpus: tier {{ .corpus.tier }}, {{ .corpus.cases | lang.FormatNumber 0 }} cases, grammar {{ .corpus.grammar }}.</p>
