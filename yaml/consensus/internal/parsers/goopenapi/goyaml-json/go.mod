@@ -2,7 +2,7 @@ module github.com/go-openapi/conformance-suites/yaml/consensus/internal/parsers/
 
 go 1.26.0
 
-require github.com/go-openapi/go-yaml v0.0.6
+require github.com/go-openapi/go-yaml v0.0.8
 
 require (
 	github.com/go-openapi/core/json v0.0.3 // indirect
