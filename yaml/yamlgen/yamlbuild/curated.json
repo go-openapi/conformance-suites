@@ -1112,6 +1112,87 @@
       ],
       "because": "The 1.1 merge type merges a sequence of mappings in order, an earlier mapping winning only over a key equal to its own. The integer 1 and the string \"1\" are two keys, so b holds both. A reader that keys a mapping by the text of its keys keeps one.",
       "from": "go-yaml defects 243 and 244"
+    },
+    {
+      "name": "a YAML directive under a bare document marker",
+      "src": "---\n%YAML 1.2\n---\na\n",
+      "wellFormed": false,
+      "tags": [
+        "directive/yaml-version"
+      ],
+      "because": "l-yaml-stream (9.2) reaches a directive through l-any-document only, which stands at the start of the stream or after l-document-suffix, a \"...\". Without one, only l-explicit-document may follow, and it opens with \"---\". The first \"---\" opens a document, and \"%\" is a c-indicator, so \"%YAML 1.2\" is not its content either (ns-plain-first, 7.3.3).",
+      "from": "go-yaml defect 246"
+    },
+    {
+      "name": "a TAG directive under the marker that ends a prelude",
+      "src": "%YAML 1.2\n---\n%TAG ! x\n---\na\n",
+      "wellFormed": false,
+      "tags": [
+        "directive/yaml-version"
+      ],
+      "because": "l-yaml-stream (9.2) reaches a directive through l-any-document only, which stands at the start of the stream or after l-document-suffix, a \"...\". Without one, only l-explicit-document may follow, and it opens with \"---\". The \"---\" on line 2 ends the prelude and opens an empty document, so \"%TAG\" on line 3 stands inside it.",
+      "from": "go-yaml defect 246"
+    },
+    {
+      "name": "a reserved directive under a bare document marker",
+      "src": "---\n%FOO bar\n---\na\n",
+      "wellFormed": false,
+      "because": "l-yaml-stream (9.2) reaches a directive through l-any-document only, which stands at the start of the stream or after l-document-suffix, a \"...\". Without one, only l-explicit-document may follow, and it opens with \"---\". ns-reserved-directive (6.8) is an l-directive like the others, so the same rule holds for a name no version defines.",
+      "from": "go-yaml defect 246"
+    },
+    {
+      "name": "a comment between a document marker and a directive",
+      "src": "---\n# c\n%YAML 1.2\n---\na\n",
+      "wellFormed": false,
+      "tags": [
+        "directive/yaml-version"
+      ],
+      "because": "l-yaml-stream (9.2) reaches a directive through l-any-document only, which stands at the start of the stream or after l-document-suffix, a \"...\". Without one, only l-explicit-document may follow, and it opens with \"---\". The comment is the s-l-comments of an empty document, and does not end it.",
+      "from": "go-yaml defect 246"
+    },
+    {
+      "name": "an anchor on nothing above a directive",
+      "src": "--- &a\n%YAML 1.2\n---\nb\n",
+      "wellFormed": false,
+      "tags": [
+        "directive/yaml-version"
+      ],
+      "because": "l-yaml-stream (9.2) reaches a directive through l-any-document only, which stands at the start of the stream or after l-document-suffix, a \"...\". Without one, only l-explicit-document may follow, and it opens with \"---\". \"&a\" on the marker's line is a whole document, an anchored empty node, and no \"...\" ends it.",
+      "from": "go-yaml defect 246"
+    },
+    {
+      "name": "a flow sequence above a directive",
+      "src": "--- [a]\n%YAML 1.2\n---\nb\n",
+      "wellFormed": false,
+      "tags": [
+        "directive/yaml-version"
+      ],
+      "because": "l-yaml-stream (9.2) reaches a directive through l-any-document only, which stands at the start of the stream or after l-document-suffix, a \"...\". Without one, only l-explicit-document may follow, and it opens with \"---\". The sequence is the document's one node, and no \"...\" ends the document.",
+      "from": "go-yaml defect 246"
+    },
+    {
+      "name": "a document end marker between an empty document and a directive",
+      "src": "---\n...\n%YAML 1.2\n---\na\n",
+      "wellFormed": true,
+      "tags": [
+        "directive/yaml-version"
+      ],
+      "because": "The \"...\" is the l-document-suffix that ends the empty document, and l-any-document after it takes l-directive-document (9.1.4, 9.2).",
+      "from": "go-yaml defect 246"
+    },
+    {
+      "name": "a percent sign opening a plain scalar's continuation line",
+      "src": "--- a\n%YAML 1.2\n---\nb\n",
+      "wellFormed": true,
+      "because": "ns-plain-first forbids \"%\" at the start of a scalar only. s-ns-plain-next-line continues \"a\" with ns-plain-char, which \"%\" is, so the first document is the string \"a %YAML 1.2\" and the stream holds no directive (7.3.3).",
+      "from": "go-yaml defect 246"
+    },
+    {
+      "name": "a percent sign opening a block scalar's line",
+      "src": "--- |\n%YAML 1.2\n---\nb\n",
+      "wellFormed": true,
+      "because": "A root literal has its content at column 0, and l-nb-literal-text takes any nb-char. Only c-forbidden, a \"---\" or \"...\" line, ends it, so \"%YAML 1.2\" is text (8.1.2, 9.1.2, example 9.5).",
+      "from": "go-yaml defect 246"
     }
   ]
 }
